@@ -1,38 +1,37 @@
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
+  compatibilityDate: '2026-11-23',
   devtools: { enabled: true },
   css: ['~/assets/css/tailwind.css'],
   app: {
     head: {
-      title: 'Terrmin — zero-friction meeting time finder',
+      title: 'Terrmin — find the hour that works',
       meta: [
-        { name: 'description', content: 'Cari titik temu waktu meeting untuk tim remote lintas zona waktu, tanpa login, tanpa database.' },
+        {
+          name: 'description',
+          content: 'Shared rooms that find the meeting hour across time zones. No account, no calendar. Every room expires in 24 hours.',
+        },
+        { name: 'theme-color', content: '#F0F2F1' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon-kotak-biru-petak.svg' },
       ],
     },
   },
   vite: {
-    plugins: [
-      tailwindcss(),
-    ],
+    plugins: [tailwindcss()],
   },
-  modules: [
-    'shadcn-nuxt',
-    '@vueuse/nuxt',
-    // '@nuxt/eslint',
-    '@nuxt/fonts',
-    // '@nuxtjs/color-mode',
-  ],
+  modules: ['shadcn-nuxt', '@vueuse/nuxt', '@nuxt/fonts'],
   shadcn: {
     prefix: '',
-    componentDir: '@/components/ui'
+    componentDir: '@/components/ui',
   },
   fonts: {
     families: [
-      { name: 'IBM Plex Sans', provider: 'google' },
-      { name: 'IBM Plex Mono', provider: 'google' },
-      { name: 'Fraunces', provider: 'google'},
-    ]
+      { name: 'Schibsted Grotesk', provider: 'google', weights: [400, 500, 700, 900] },
+      { name: 'Public Sans', provider: 'google', weights: [400, 500, 600, 700] },
+      { name: 'IBM Plex Mono', provider: 'google', weights: [400, 500] },
+    ],
   },
 })
