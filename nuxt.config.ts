@@ -22,6 +22,9 @@ export default defineNuxtConfig({
   vite: {
     plugins: [tailwindcss()],
   },
+  nitro: {
+    preset: process.env.WORKERS_CI || process.env.CF_PAGES ? 'cloudflare_module' : undefined,
+  },
   modules: ['shadcn-nuxt', '@vueuse/nuxt', '@nuxt/fonts'],
   shadcn: {
     prefix: '',
