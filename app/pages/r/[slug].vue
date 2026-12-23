@@ -15,6 +15,7 @@ import { useViewerProfile } from '@/composables/useViewerProfile'
 import { useViewerTimeZone } from '@/composables/useViewerTimeZone'
 import { copyText } from '@/utils/clipboard'
 import { cityAbbr, type CityInput, type RoomCity } from '@/utils/room'
+import { roomErrorMessage } from '@/utils/roomApi'
 import {
   availableInWindow,
   computeWindows,
@@ -198,8 +199,8 @@ async function chooseDuration(minutes: number) {
   try {
     await session.setDuration(minutes)
   }
-  catch {
-    toast.error('Could not change the window length.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not change the window length.'))
   }
   finally {
     busy.value = false
@@ -223,8 +224,8 @@ async function addCities(inputs: CityInput[]) {
     addOpen.value = false
     toast.success(inputs.length === 1 ? `${inputs[0].label} added` : `${inputs.length} cities added`)
   }
-  catch {
-    toast.error('Could not add those cities.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not add those cities.'))
   }
   finally {
     busy.value = false
@@ -254,8 +255,8 @@ async function removeCity(cityId: string) {
   try {
     await session.removeCity(cityId)
   }
-  catch {
-    toast.error('Could not remove that clock.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not remove that clock.'))
   }
 }
 
@@ -264,8 +265,8 @@ async function renameCity(cityId: string, person: string) {
   try {
     await session.setCityPerson(cityId, person)
   }
-  catch {
-    toast.error('Could not rename that clock.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not rename that clock.'))
   }
 }
 
@@ -274,8 +275,8 @@ async function updateHours(cityId: string, workStart: number, workEnd: number) {
   try {
     await session.setCityHours(cityId, workStart, workEnd)
   }
-  catch {
-    toast.error('Could not update those hours.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not update those hours.'))
   }
 }
 
@@ -290,8 +291,8 @@ async function confirmWindow() {
       action: { label: 'Undo', onClick: () => clearConfirm() },
     })
   }
-  catch {
-    toast.error('Could not lock that window.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not lock that window.'))
   }
   finally {
     busy.value = false
@@ -303,8 +304,8 @@ async function clearConfirm() {
     await session.clearConfirm()
     toast('Window unlocked')
   }
-  catch {
-    toast.error('Could not unlock the window.')
+  catch (error) {
+    toast.error(roomErrorMessage(error, 'Could not unlock the window.'))
   }
 }
 
