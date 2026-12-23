@@ -102,3 +102,86 @@
   }
 }
 
+[data-sonner-toaster] {
+  font-family: var(--font-sans) !important;
+}
+
+@media (max-width: 1023px) {
+  [data-sonner-toaster][data-y-position='bottom'] {
+    --offset-bottom: 80px !important;
+  }
+}
+
+[data-sonner-toaster] [data-sonner-toast] {
+  --normal-bg: var(--card) !important;
+  --normal-border: var(--border) !important;
+  --normal-text: var(--foreground) !important;
+  --success-bg: var(--card) !important;
+  --success-border: var(--border) !important;
+  --success-text: var(--foreground) !important;
+  --error-bg: var(--card) !important;
+  --error-border: var(--border) !important;
+  --error-text: var(--foreground) !important;
+
+  padding: 10px 12px !important;
+  gap: 10px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 1px 2px rgb(13 17 20 / 0.06) !important;
+  font-family: var(--font-sans) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+  color: var(--foreground) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 16px !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: var(--muted-foreground) !important;
+  font-size: 11px !important;
+  line-height: 15px !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-button] {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--primary) !important;
+  border-radius: 3px !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-button]:hover {
+  background: color-mix(in srgb, var(--primary) 88%, black) !important;
+  border-color: color-mix(in srgb, var(--primary) 88%, black) !important;
+  color: var(--primary-foreground) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 1px !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+  color: var(--faint) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
+  color: var(--online) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
+  color: var(--destructive) !important;
+}
+
