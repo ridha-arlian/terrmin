@@ -1,3 +1,5 @@
+import { todayISODate } from '@/utils/time'
+
 export interface CityInput {
   label: string
   timezone: string
@@ -20,6 +22,7 @@ export interface RoomCity {
 export interface ConfirmedWindow {
   start: number
   end: number
+  date?: string
 }
 
 export interface RoomMeta {
@@ -44,6 +47,8 @@ export const ROOM_TTL_MS = 24 * 60 * 60 * 1000
 export const MAX_CITIES = 24
 export const MIN_DURATION = 15
 export const MAX_DURATION = 480
+export const DEFAULT_ROOM_NAME = 'untitled-room'
+export const SAMPLE_SLUG = 'sample'
 
 const ABBREVIATIONS: Record<string, string> = {
   'san francisco': 'SF',
@@ -82,16 +87,11 @@ function createId(): string {
   return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-export function slugifyRoom(name: string): string {
-  const base = String(name ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 32)
-
-  return `${base || 'room'}-${Math.random().toString(36).slice(2, 7)}`
+function createRoomSlug(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+  }
+  return Math.random().toString(36).slice(2, 10).padEnd(8, '0')
 }
 
 export function readRoom(slug: string): RoomSnapshot | null {
@@ -124,8 +124,9 @@ export function createRoom(input: {
   duration: number
   cities: CityInput[]
   slug?: string
+  persist?: boolean
 }): { slug: string, snapshot: RoomSnapshot } {
-  const slug = input.slug || slugifyRoom(input.name)
+  const slug = input.slug || createRoomSlug()
   const now = Date.now()
   const cities = input.cities.slice(0, MAX_CITIES).map((city, index) => ({
     id: createId(),
@@ -157,8 +158,17 @@ export function createRoom(input: {
     now,
   }
 
-  writeRoom(snapshot)
+  if (input.persist !== false) writeRoom(snapshot)
   return { slug, snapshot }
+}
+
+export function createEmptyRoom(date: string = todayISODate()): RoomSnapshot {
+  return createRoom({
+    name: DEFAULT_ROOM_NAME,
+    date,
+    duration: 60,
+    cities: [],
+  }).snapshot
 }
 
 export function createDemoRoom(slug: string, date: string, duration = 60): RoomSnapshot {
@@ -168,5 +178,6 @@ export function createDemoRoom(slug: string, date: string, duration = 60): RoomS
     duration,
     cities: DEMO_CITIES,
     slug,
+    persist: false,
   }).snapshot
 }

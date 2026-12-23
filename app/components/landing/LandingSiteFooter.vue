@@ -68,10 +68,7 @@ const columns = [
 
       <div class="flex flex-col gap-2 border-t border-hair pt-[18px] sm:flex-row sm:items-center sm:justify-between">
         <span class="font-mono text-[11px] tracking-[0.8px] text-faint">
-          © 2026 TERMMIN LABS
-        </span>
-        <span class="font-mono text-[11px] tracking-[0.8px] text-faint">
-          112 TIME ZONES SUPPORTED · NO ACCOUNT REQUIRED
+          © 2026 RIDHA ARLIAN
         </span>
       </div>
     </div>

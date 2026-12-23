@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+
+const { openNewRoom } = useNewRoom()
 </script>
 
 <template>
@@ -23,10 +25,10 @@ import { Separator } from '@/components/ui/separator'
           <Separator orientation="vertical" class="ml-2 hidden h-4 bg-foreground sm:block" />
         </div>
         <Button
-          as-child
           class="h-auto rounded-[3px] px-5 py-[13px] text-[14px] font-semibold"
+          @click="openNewRoom"
         >
-          <NuxtLink to="/new">Open a room</NuxtLink>
+          Open a room
         </Button>
       </div>
     </div>

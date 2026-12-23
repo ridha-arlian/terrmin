@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 
 definePageMeta({ layout: 'marketing' })
 
+const { openNewRoom } = useNewRoom()
+
 useHead({
   title: 'Terrmin — find the hour that works',
   meta: [
@@ -34,13 +36,11 @@ useHead({
             </p>
             <div class="flex flex-wrap items-center gap-[12px] pt-[6px]">
               <Button
-                as-child
                 class="h-auto gap-[10px] rounded-[4px] px-[22px] py-[14px] text-[15px] font-semibold"
+                @click="openNewRoom"
               >
-                <NuxtLink to="/new">
-                  Open a room
-                  <ArrowRight data-icon="inline-end" />
-                </NuxtLink>
+                Open a room
+                <ArrowRight data-icon="inline-end" />
               </Button>
               <Button
                 as-child

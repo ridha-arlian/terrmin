@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 
 const { y } = useWindowScroll()
 const scrolled = computed(() => y.value > 24)
+const { openNewRoom } = useNewRoom()
 </script>
 
 <template>
@@ -15,12 +16,7 @@ const scrolled = computed(() => y.value > 24)
       class="mx-auto flex w-full items-center justify-between gap-6 transition-[max-width] duration-300 ease-out motion-reduce:transition-none"
       :class="scrolled ? 'max-w-[1312px]' : 'max-w-[1600px]'"
     >
-      <NuxtLink to="/" class="inline-flex items-center gap-2" aria-label="Terrmin home">
-        <span class="font-display text-[21px] font-bold leading-none tracking-[-0.6px] text-white">
-          terrmin
-        </span>
-        <img src="/favicon-kotak-biru-petak.svg" alt="" class="size-5 shrink-0" aria-hidden="true">
-      </NuxtLink>
+      <BrandMark class="text-white" />
 
       <nav class="hidden items-center gap-[34px] lg:flex" aria-label="Main navigation">
         <a href="#the-room" class="text-[14px] text-white/75 transition-colors hover:text-white">
@@ -39,10 +35,10 @@ const scrolled = computed(() => y.value > 24)
       </nav>
 
       <Button
-        as-child
         class="h-auto rounded-[4px] bg-white px-[18px] py-[11px] text-[14px] font-semibold text-foreground hover:bg-white/90"
+        @click="openNewRoom"
       >
-        <NuxtLink to="/new">Open a room</NuxtLink>
+        Open a room
       </Button>
     </div>
   </header>
