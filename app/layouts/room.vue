@@ -115,17 +115,17 @@ function saveRename() {
       </div>
 
       <div class="flex shrink-0 items-center gap-3.5">
-        <span v-if="snapshot && cityCount === 0" class="hidden font-mono text-[12px] text-faint sm:inline">
-          no city clocks yet
-        </span>
+        <template v-if="snapshot">
+          <span v-if="cityCount === 0" class="hidden font-mono text-[12px] text-faint sm:inline">
+            no city clocks yet
+          </span>
 
-        <template v-else>
           <Badge variant="secondary" class="gap-1.5 font-mono text-[11px] font-normal">
             <span class="size-1.5 rounded-[3px] bg-online" />
             {{ presence }} online
           </Badge>
 
-          <span v-if="room" class="hidden font-mono text-[11px] text-faint lg:inline">
+          <span v-if="room && cityCount > 0" class="hidden font-mono text-[11px] text-faint lg:inline">
             room expires in {{ expiryLabel }}
           </span>
         </template>
