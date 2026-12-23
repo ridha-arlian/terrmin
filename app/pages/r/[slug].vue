@@ -287,9 +287,7 @@ async function confirmWindow() {
     await session.confirmWindow(start.value, end.value, viewDate.value)
     addOpen.value = false
     await copyMessage(false)
-    toast.success('Window locked · copied', {
-      action: { label: 'Undo', onClick: () => clearConfirm() },
-    })
+    toast.success('Window locked · copied')
   }
   catch (error) {
     toast.error(roomErrorMessage(error, 'Could not lock that window.'))
