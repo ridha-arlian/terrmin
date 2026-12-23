@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { dateFromISODate, formatOffset, getOffsetMinutes, todayISODate, zoneLabel } from '@/utils/time'
+import { notifyViewerChanged } from '@/utils/viewerSync'
 
 const STORAGE_KEY = 'terrmin:viewer-zone'
 
@@ -47,6 +48,7 @@ export function useViewerTimeZone(date: Ref<string>) {
     catch {
       // Storage can be unavailable in private mode; keep the in-memory choice.
     }
+    notifyViewerChanged()
   }
 
   return { timezone, offset, label, setTimezone }

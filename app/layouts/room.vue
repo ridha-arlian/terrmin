@@ -49,7 +49,7 @@ async function copyLink() {
 }
 
 async function startRename() {
-  if (!room.value) return
+  if (locked.value || !room.value) return
   draft.value = roomName.value
   editing.value = true
   await nextTick()

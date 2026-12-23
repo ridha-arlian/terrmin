@@ -49,8 +49,14 @@ function setEditCard(el: Element | ComponentPublicInstance | null) {
   editCard.value = el instanceof HTMLElement ? el : null
 }
 
+function isForeignViewer(city: RoomCity): boolean {
+  return city.kind === 'viewer'
+    && Boolean(city.sessionId)
+    && city.sessionId !== props.sessionId
+}
+
 function startEdit(city: RoomCity) {
-  if (props.locked) return
+  if (props.locked || isForeignViewer(city)) return
   if (editingCityId.value && editingCityId.value !== city.id) closeEdit()
   editingCityId.value = city.id
   draftPerson.value = city.person
@@ -204,11 +210,11 @@ const viewerOffsetLabel = computed(() => formatOffset(props.viewerOffset))
         <div class="relative">
           <div
             role="button"
-            :tabindex="locked ? undefined : 0"
-            :aria-disabled="locked || undefined"
-            :title="locked ? 'Unlock to edit' : undefined"
+            :tabindex="locked || isForeignViewer(city) ? undefined : 0"
+            :aria-disabled="locked || isForeignViewer(city) || undefined"
+            :title="locked ? 'Unlock to edit' : isForeignViewer(city) ? 'Managed by another person' : undefined"
             class="group flex h-16 items-center justify-between border-b border-hair px-5 transition-colors hover:bg-paper/50 focus-visible:bg-paper/50 focus-visible:outline-none"
-            :class="locked ? 'cursor-not-allowed' : 'cursor-pointer'"
+            :class="locked || isForeignViewer(city) ? 'cursor-not-allowed' : 'cursor-pointer'"
             @click="startEdit(city)"
             @keydown.enter.prevent="startEdit(city)"
             @keydown.space.prevent="startEdit(city)"
@@ -236,8 +242,8 @@ const viewerOffsetLabel = computed(() => formatOffset(props.viewerOffset))
                 size="icon-xs"
                 class="text-faint opacity-0 hover:text-foreground disabled:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 :aria-label="`Remove ${city.label}`"
-                :disabled="locked"
-                :title="locked ? 'Unlock to edit' : undefined"
+                :disabled="locked || isForeignViewer(city)"
+                :title="locked ? 'Unlock to edit' : isForeignViewer(city) ? 'Managed by another person' : undefined"
                 @click.stop="emit('remove', city.id)"
                 @keydown.stop
               >

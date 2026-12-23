@@ -1,54 +1,30 @@
+import type { CityInput, RoomCity, RoomSnapshot } from '#shared/room'
+import {
+  DEFAULT_ROOM_NAME,
+  MAX_CITIES,
+  MAX_DURATION,
+  MIN_DURATION,
+  ROOM_TTL_MS,
+  SAMPLE_SLUG,
+} from '#shared/room'
 import { todayISODate } from '@/utils/time'
 
-export interface CityInput {
-  label: string
-  timezone: string
-  person?: string
-  workStart: number
-  workEnd: number
-}
-
-export interface RoomCity {
-  id: string
-  label: string
-  timezone: string
-  person: string
-  workStart: number
-  workEnd: number
-  sessionId: string | null
-  createdAt: number
-}
-
-export interface ConfirmedWindow {
-  start: number
-  end: number
-  date?: string
-}
-
-export interface RoomMeta {
-  slug: string
-  name: string
-  date: string
-  duration: number
-  createdAt: number
-  expiresAt: number
-  confirmed: ConfirmedWindow | null
-  confirmedAt: number | null
-}
-
-export interface RoomSnapshot {
-  room: RoomMeta
-  cities: RoomCity[]
-  presence: { online: number, sessions: string[] }
-  now: number
-}
-
-export const ROOM_TTL_MS = 24 * 60 * 60 * 1000
-export const MAX_CITIES = 24
-export const MIN_DURATION = 15
-export const MAX_DURATION = 480
-export const DEFAULT_ROOM_NAME = 'untitled-room'
-export const SAMPLE_SLUG = 'sample'
+export type {
+  CityInput,
+  ConfirmedWindow,
+  RoomCity,
+  RoomCityKind,
+  RoomMeta,
+  RoomSnapshot,
+} from '#shared/room'
+export {
+  DEFAULT_ROOM_NAME,
+  MAX_CITIES,
+  MAX_DURATION,
+  MIN_DURATION,
+  ROOM_TTL_MS,
+  SAMPLE_SLUG,
+} from '#shared/room'
 
 const ABBREVIATIONS: Record<string, string> = {
   'san francisco': 'SF',
@@ -137,6 +113,7 @@ export function createRoom(input: {
     workEnd: city.workEnd,
     sessionId: index < 3 ? `demo-session-${index + 1}` : null,
     createdAt: now + index,
+    kind: 'city' as const,
   }))
 
   const snapshot: RoomSnapshot = {

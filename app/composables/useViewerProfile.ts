@@ -1,4 +1,5 @@
 import { onMounted, ref } from 'vue'
+import { notifyViewerChanged } from '@/utils/viewerSync'
 
 const STORAGE_KEY = 'terrmin:viewer-profile'
 
@@ -47,6 +48,7 @@ export function useViewerProfile() {
     catch {
       // Storage can be unavailable in private mode; keep the in-memory values.
     }
+    notifyViewerChanged()
   }
 
   onMounted(() => {
