@@ -1,5 +1,5 @@
 import type { CityInput, RoomSnapshot } from '@/utils/room'
-import { createDemoRoom, readRoom, writeRoom } from '@/utils/room'
+import { createDemoRoom, readRoom, SAMPLE_SLUG, writeRoom } from '@/utils/room'
 import { todayISODate } from '@/utils/time'
 
 const SESSION_KEY = 'terrmin:session'
@@ -40,13 +40,16 @@ export function useRoomDemo(getSlug: () => string) {
   const sessionId = ref('')
   const pending = ref(true)
   const expired = ref(false)
+  const gone = ref(false)
   const now = ref(0)
+  const locked = computed(() => Boolean(snapshot.value?.room.confirmed))
 
   let clock: ReturnType<typeof setInterval> | null = null
+  let ephemeral = false
 
   function persist() {
     const current = snapshot.value
-    if (!current) return
+    if (!current || ephemeral) return
 
     current.now = Date.now()
     writeRoom(current)
@@ -61,30 +64,47 @@ export function useRoomDemo(getSlug: () => string) {
 
   function load() {
     const slug = getSlug()
+
+    snapshot.value = null
+    expired.value = false
+    gone.value = false
+    ephemeral = false
+    pending.value = true
+
     if (!slug) {
+      pending.value = false
+      gone.value = true
+      return
+    }
+
+    if (slug === SAMPLE_SLUG) {
+      snapshot.value = createDemoRoom(slug, todayISODate())
+      ephemeral = true
+      pending.value = false
+      return
+    }
+
+    const stored = readRoom(slug)
+
+    if (!stored) {
+      pending.value = false
+      gone.value = true
+      return
+    }
+
+    if (stored.room.expiresAt <= Date.now()) {
       pending.value = false
       expired.value = true
       return
     }
 
-    const stored = readRoom(slug)
-    const room = stored ?? createDemoRoom(slug, todayISODate())
-
-    if (room.room.expiresAt <= Date.now()) {
-      snapshot.value = null
-      expired.value = true
-    } else {
-      snapshot.value = room
-      expired.value = false
-      if (!stored) persist()
-    }
-
+    snapshot.value = stored
     pending.value = false
   }
 
   async function addCity(input: CityInput) {
     const current = snapshot.value
-    if (!current) return
+    if (!current || current.room.confirmed) return
 
     current.cities.push({
       id: createId(),
@@ -102,33 +122,62 @@ export function useRoomDemo(getSlug: () => string) {
       current.presence.online = current.presence.sessions.length
     }
 
-    clearConfirmation()
     persist()
   }
 
   async function removeCity(cityId: string) {
     const current = snapshot.value
-    if (!current) return
+    if (!current || current.room.confirmed) return
 
     current.cities = current.cities.filter(city => city.id !== cityId)
-    clearConfirmation()
+    persist()
+  }
+
+  async function setCityPerson(cityId: string, person: string) {
+    const current = snapshot.value
+    if (!current || current.room.confirmed) return
+
+    const city = current.cities.find(item => item.id === cityId)
+    if (!city) return
+
+    city.person = person.trim().slice(0, 48)
+    persist()
+  }
+
+  async function setCityHours(cityId: string, workStart: number, workEnd: number) {
+    const current = snapshot.value
+    if (!current || current.room.confirmed) return
+
+    const city = current.cities.find(item => item.id === cityId)
+    if (!city) return
+
+    const clamp = (value: number) => Math.min(23, Math.max(0, Math.trunc(Number(value))))
+    city.workStart = clamp(workStart)
+    city.workEnd = clamp(workEnd)
+    persist()
+  }
+
+  function renameRoom(name: string) {
+    const current = snapshot.value
+    if (!current) return
+
+    current.room.name = name
     persist()
   }
 
   async function setDuration(duration: number) {
     const current = snapshot.value
-    if (!current) return
+    if (!current || current.room.confirmed) return
 
     current.room.duration = duration
-    clearConfirmation()
     persist()
   }
 
-  async function confirmWindow(start: number, end: number) {
+  async function confirmWindow(start: number, end: number, date: string) {
     const current = snapshot.value
-    if (!current) return
+    if (!current || current.room.confirmed) return
 
-    current.room.confirmed = { start, end }
+    current.room.confirmed = { start, end, date }
     current.room.confirmedAt = Date.now()
     persist()
   }
@@ -157,10 +206,15 @@ export function useRoomDemo(getSlug: () => string) {
     sessionId,
     pending,
     expired,
+    gone,
     now,
+    locked,
     refresh: load,
     addCity,
     removeCity,
+    setCityPerson,
+    setCityHours,
+    renameRoom,
     setDuration,
     confirmWindow,
     clearConfirm,

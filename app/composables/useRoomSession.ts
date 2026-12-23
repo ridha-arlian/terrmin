@@ -1,4 +1,4 @@
-import type { InjectionKey, Ref } from 'vue'
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { CityInput, RoomSnapshot } from '@/utils/room'
 import { useRoomDemo } from '@/composables/useRoomDemo'
 
@@ -7,14 +7,19 @@ export interface RoomSession {
   sessionId: Ref<string>
   pending: Ref<boolean>
   expired: Ref<boolean>
+  gone: Ref<boolean>
   now: Ref<number>
+  locked: ComputedRef<boolean>
   addOpen: Ref<boolean>
   viewDate: Ref<string>
   refresh: () => void
   addCity: (input: CityInput) => Promise<void>
   removeCity: (cityId: string) => Promise<void>
+  setCityPerson: (cityId: string, person: string) => Promise<void>
+  setCityHours: (cityId: string, workStart: number, workEnd: number) => Promise<void>
+  renameRoom: (name: string) => void
   setDuration: (duration: number) => Promise<void>
-  confirmWindow: (start: number, end: number) => Promise<void>
+  confirmWindow: (start: number, end: number, date: string) => Promise<void>
   clearConfirm: () => Promise<void>
 }
 
@@ -30,7 +35,7 @@ export function provideRoomSession(): RoomSession {
   watch(demo.snapshot, (value) => {
     if (!value || initialized) return
     initialized = true
-    viewDate.value = value.room.date
+    viewDate.value = value.room.confirmed?.date ?? value.room.date
   }, { immediate: true })
 
   watch(() => route.params.slug, () => {

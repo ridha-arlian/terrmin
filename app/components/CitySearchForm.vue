@@ -1,44 +1,23 @@
 <script setup lang="ts">
-import { Search, X } from '@lucide/vue'
-import { Badge } from '@/components/ui/badge'
+import { Search } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
-import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import CityEditCard from '@/components/CityEditCard.vue'
+import type { CityInput } from '@/utils/room'
 import { searchCities, type CityOption } from '@/utils/cities'
-import {
-  dateFromISODate,
-  formatClock,
-  formatOffset,
-  getOffsetMinutes,
-  mod,
-  nowUtcMinutes,
-} from '@/utils/time'
+import { dateFromISODate, formatOffset, getOffsetMinutes } from '@/utils/time'
 
 const props = withDefaults(defineProps<{
   date: string
-  title?: string
   submitLabel?: string
   busy?: boolean
-  showClose?: boolean
-  withPerson?: boolean
-  withHours?: boolean
-  hideHeader?: boolean
 }>(), {
-  title: 'ADD A CITY CLOCK',
-  submitLabel: 'Add clock',
+  submitLabel: 'Add city',
   busy: false,
-  showClose: false,
-  withPerson: true,
-  withHours: false,
-  hideHeader: false,
 })
 
 const emit = defineEmits<{
-  submit: [value: { label: string, timezone: string, person: string, workStart: number, workEnd: number }]
-  close: []
+  submit: [value: CityInput[]]
 }>()
 
 const COUNTRIES: Record<string, string> = {
@@ -54,58 +33,64 @@ const COUNTRIES: Record<string, string> = {
   PE: 'Peru', CO: 'Colombia', MX: 'Mexico', IS: 'Iceland', EE: 'Estonia', GH: 'Ghana',
 }
 
-const query = ref('')
-const picked = ref<CityOption | null>(null)
-const person = ref('')
+interface SelectedCity {
+  city: CityOption
+  person: string
+  workStart: number
+  workEnd: number
+}
 
-const results = computed(() => searchCities(query.value, 4))
+const query = ref('')
+const selected = ref<SelectedCity[]>([])
+
+const results = computed(() =>
+  query.value.trim() ? searchCities(query.value, 4) : [],
+)
+
+const submitText = computed(() => {
+  if (props.busy) return 'Adding…'
+  if (selected.value.length > 1) return `Add ${selected.value.length} cities`
+  return props.submitLabel
+})
 
 function offsetFor(city: CityOption): string {
   return formatOffset(getOffsetMinutes(city.timezone, dateFromISODate(props.date)))
 }
 
-function localNow(city: CityOption): string {
-  return formatClock(mod(nowUtcMinutes() + getOffsetMinutes(city.timezone, dateFromISODate(props.date)), 1440))
-}
-
 function pick(city: CityOption) {
-  picked.value = city
+  const exists = selected.value.some(
+    entry => entry.city.name === city.name && entry.city.timezone === city.timezone,
+  )
+  if (!exists) selected.value.push({ city, person: '', workStart: 9, workEnd: 17 })
   query.value = ''
 }
 
+function clampHour(value: unknown): number {
+  const hour = Number(value)
+  if (!Number.isFinite(hour)) return 0
+  return Math.min(23, Math.max(0, Math.trunc(hour)))
+}
+
+function remove(index: number) {
+  selected.value.splice(index, 1)
+}
+
 function submit() {
-  if (!picked.value || props.busy) return
-  emit('submit', {
-    label: picked.value.name,
-    timezone: picked.value.timezone,
-    person: person.value.trim(),
-    workStart: 9,
-    workEnd: 17,
-  })
-  picked.value = null
-  person.value = ''
+  if (!selected.value.length || props.busy) return
+  emit('submit', selected.value.map(({ city, person, workStart, workEnd }) => ({
+    label: city.name,
+    timezone: city.timezone,
+    person: person.trim(),
+    workStart: clampHour(workStart),
+    workEnd: clampHour(workEnd),
+  })))
+  selected.value = []
   query.value = ''
 }
 </script>
 
 <template>
   <form class="flex w-full flex-col bg-card" @submit.prevent="submit">
-    <div v-if="!hideHeader" class="flex h-9 shrink-0 items-center justify-between border-b border-hair px-3.5">
-      <span class="font-mono text-[10px] tracking-[1px] text-faint">{{ title }}</span>
-      <Button
-        v-if="showClose"
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        class="text-faint hover:text-foreground"
-        aria-label="Close"
-        @click="emit('close')"
-      >
-        <X />
-      </Button>
-      <span v-else class="font-mono text-[10px] text-faint">{{ results.length }} results</span>
-    </div>
-
     <div class="flex flex-col gap-2.5 p-3.5">
       <InputGroup class="h-10 rounded-[4px] border-[1.5px] border-primary">
         <InputGroupAddon class="text-faint">
@@ -121,96 +106,46 @@ function submit() {
         />
       </InputGroup>
 
-      <template v-if="!picked">
-        <span class="font-mono text-[9px] tracking-[1px] text-faint">SUGGESTIONS</span>
-
-        <Command class="bg-transparent">
-          <CommandList class="max-h-none overflow-visible">
-            <CommandGroup class="p-0">
-              <CommandItem
-                v-for="(city, index) in results"
-                :key="`${city.name}-${city.timezone}`"
-                :value="`${city.name} ${city.country} ${city.timezone}`"
-                class="w-full gap-2 rounded-[3px] px-2 py-[7px] text-left"
-                :class="index === 0 ? 'bg-paper' : ''"
-                @select="pick(city)"
-              >
-                <span class="flex min-w-0 flex-1 items-baseline gap-2">
-                  <span class="text-[13px] font-medium text-foreground">{{ city.name }}</span>
-                  <span class="truncate font-mono text-[9px] text-faint">
-                    {{ COUNTRIES[city.country] || city.country }} · {{ offsetFor(city) }}
-                  </span>
-                </span>
-                <span class="shrink-0 font-mono text-[11px]" :class="index === 0 ? 'text-foreground' : 'text-faint'">
-                  {{ localNow(city) }}
-                </span>
-              </CommandItem>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-
-        <Empty v-if="results.length === 0" class="items-start border-0 p-0 text-left">
-          <EmptyHeader class="items-start text-left">
-            <EmptyTitle class="text-[12px] font-medium">No match.</EmptyTitle>
-            <EmptyDescription class="text-[10px]">
-              Try a time zone such as “Asia/Tokyo”.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </template>
-
-      <template v-else>
-        <div class="flex items-center justify-between gap-2 rounded-[4px] bg-paper px-2.5 py-2">
-          <span class="flex min-w-0 items-baseline gap-2">
-            <span class="text-[13px] font-semibold text-foreground">{{ picked.name }}</span>
-            <Badge variant="secondary" class="rounded-[3px] px-1.5 py-px font-mono text-[9px] font-normal">
-              {{ offsetFor(picked) }}
-            </Badge>
+      <div v-if="query.trim()" class="flex flex-col">
+        <button
+          v-for="city in results"
+          :key="`${city.name}-${city.timezone}`"
+          type="button"
+          class="flex w-full items-baseline justify-between gap-2 rounded-[3px] px-2 py-[7px] text-left transition-colors hover:bg-paper"
+          @click="pick(city)"
+        >
+          <span class="truncate text-[13px] font-medium text-foreground">{{ city.name }}</span>
+          <span class="shrink-0 truncate font-mono text-[9px] text-faint">
+            {{ COUNTRIES[city.country] || city.country }} · {{ offsetFor(city) }}
           </span>
-          <span class="flex shrink-0 items-center gap-2">
-            <span class="font-mono text-[11px] text-foreground">{{ localNow(picked) }}</span>
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              class="h-auto p-0 font-mono text-[9px]"
-              @click="picked = null"
-            >
-              change
-            </Button>
-          </span>
-        </div>
+        </button>
 
-        <Field class="gap-2">
-          <FieldLabel for="city-person" class="font-mono text-[9px] tracking-[1px] text-faint">
-            WHO'S THIS FOR? (OPTIONAL)
-          </FieldLabel>
-          <Input
-            id="city-person"
-            v-model="person"
-            type="text"
-            maxlength="48"
-            placeholder="name or @handle"
-            class="h-[38px] rounded-[4px] px-2.5 text-[13px]"
-          />
-        </Field>
+        <p v-if="results.length === 0" class="px-2 py-1 text-[12px] text-faint">
+          No match. Try a time zone such as “Asia/Tokyo”.
+        </p>
+      </div>
 
-        <FieldDescription class="font-mono text-[9px] leading-[14px] text-muted-foreground">
-          Leave it empty and the row stays an anonymous clock — it still counts toward the
-          overlap.
-        </FieldDescription>
-      </template>
-    </div>
+      <div v-if="selected.length" class="flex flex-col gap-2">
+        <CityEditCard
+          v-for="(entry, index) in selected"
+          :key="`${entry.city.name}-${entry.city.timezone}`"
+          :label="entry.city.name"
+          :offset="offsetFor(entry.city)"
+          :person="entry.person"
+          :work-start="entry.workStart"
+          :work-end="entry.workEnd"
+          @update:person="entry.person = $event"
+          @update:hours="[entry.workStart, entry.workEnd] = $event"
+          @remove="remove(index)"
+        />
+      </div>
 
-    <div class="flex h-[49.5px] shrink-0 items-center justify-between border-t border-hair px-3.5">
-      <span class="font-mono text-[9px] text-faint">↵ add · esc close</span>
       <Button
         type="submit"
-        size="sm"
-        class="h-auto rounded-[3px] px-3.5 py-2 text-[12px] font-semibold"
-        :disabled="!picked || busy"
+        class="h-auto w-full rounded-[4px] py-2.5 text-[13px] font-semibold"
+        :disabled="selected.length === 0 || busy"
       >
-        {{ busy ? 'Adding…' : submitLabel }}
+        {{ submitText }}
       </Button>
     </div>
   </form>
