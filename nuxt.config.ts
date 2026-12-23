@@ -1,4 +1,9 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+
+const isWorkersBuild = Boolean(process.env.WORKERS_CI || process.env.CF_PAGES)
+  || process.env.NITRO_PRESET === 'cloudflare_module'
+  || process.env.NITRO_PRESET === 'cloudflare'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-23',
@@ -23,7 +28,10 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
   nitro: {
-    preset: process.env.WORKERS_CI || process.env.CF_PAGES ? 'cloudflare_module' : undefined,
+    preset: isWorkersBuild ? 'cloudflare_module' : undefined,
+    ...(isWorkersBuild
+      ? { entry: fileURLToPath(new URL('./server/cloudflare-entry.ts', import.meta.url)) }
+      : {}),
   },
   modules: ['shadcn-nuxt', '@vueuse/nuxt', '@nuxt/fonts'],
   shadcn: {
