@@ -7,6 +7,7 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "check:windows": "node scripts/check-windows.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
