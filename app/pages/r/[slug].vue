@@ -352,9 +352,6 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   document.addEventListener('keydown', onKeydown)
-  if (!viewerVisible.value) {
-    requestAnimationFrame(() => promptViewerZone())
-  }
 })
 
 onUnmounted(() => {

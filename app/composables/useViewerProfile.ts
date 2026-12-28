@@ -53,11 +53,14 @@ export function useViewerProfile() {
 
   onMounted(() => {
     const stored = readStoredProfile()
-    if (!stored) return
+    if (!stored) {
+      visible.value = true
+      return
+    }
     if (typeof stored.person === 'string') person.value = stored.person
     if (typeof stored.workStart === 'number') workStart.value = clampHour(stored.workStart)
     if (typeof stored.workEnd === 'number') workEnd.value = clampHour(stored.workEnd)
-    if (typeof stored.hidden === 'boolean') visible.value = !stored.hidden
+    visible.value = typeof stored.hidden === 'boolean' ? !stored.hidden : true
   })
 
   function setVisible(value: boolean) {

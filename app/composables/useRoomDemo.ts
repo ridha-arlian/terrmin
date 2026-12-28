@@ -340,27 +340,25 @@ export function useRoomDemo(getSlug: () => string) {
     if (!snapshot.value || pending.value) return
 
     const profile = readStoredViewerProfile()
+    const visible = profile ? profile.hidden !== true : true
     let action: RoomAction
-    let signature: string
 
-    if (!profile) {
+    if (!visible) {
       action = { type: 'viewer.remove' }
-      signature = 'viewer.remove'
     }
     else {
       const timezone = readStoredViewerZone()
-      const visible = profile.hidden !== true
       action = {
         type: 'viewer.upsert',
         label: zoneLabel(timezone).slice(0, 80) || 'Local',
         timezone,
-        person: profile.person.slice(0, 48),
-        workStart: profile.workStart,
-        workEnd: profile.workEnd,
-        visible,
+        person: (profile?.person ?? '').slice(0, 48),
+        workStart: profile?.workStart ?? 9,
+        workEnd: profile?.workEnd ?? 17,
+        visible: true,
       }
-      signature = JSON.stringify(action)
     }
+    const signature = JSON.stringify(action)
     if (signature === lastViewerSignature) return
     lastViewerSignature = signature
 
