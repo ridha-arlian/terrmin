@@ -13,7 +13,7 @@ export interface RoomSession {
   addOpen: Ref<boolean>
   viewDate: Ref<string>
   refresh: () => void
-  addCity: (input: CityInput) => Promise<void>
+  addCities: (inputs: CityInput[]) => Promise<void>
   removeCity: (cityId: string) => Promise<void>
   setCityPerson: (cityId: string, person: string) => Promise<void>
   setCityHours: (cityId: string, workStart: number, workEnd: number) => Promise<void>

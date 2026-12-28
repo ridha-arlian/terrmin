@@ -219,9 +219,10 @@ function onFormatChange(value: unknown) {
 async function addCities(inputs: CityInput[]) {
   if (busy.value || locked.value || inputs.length === 0) return
   busy.value = true
+  const adding = session.addCities(inputs)
+  addOpen.value = false
   try {
-    for (const input of inputs) await session.addCity(input)
-    addOpen.value = false
+    await adding
     toast.success(inputs.length === 1 ? `${inputs[0].label} added` : `${inputs.length} cities added`)
   }
   catch (error) {

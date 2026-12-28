@@ -434,21 +434,24 @@ export function useRoomDemo(getSlug: () => string) {
     }
   }
 
-  async function addCity(input: CityInput) {
+  async function addCities(inputs: CityInput[]) {
     const current = snapshot.value
-    if (!current || current.room.confirmed) return
+    if (!current || current.room.confirmed || inputs.length === 0) return
 
     if (ephemeral) {
-      current.cities.push({
-        id: createId(),
-        label: input.label,
-        timezone: input.timezone,
-        person: input.person || '',
-        workStart: input.workStart,
-        workEnd: input.workEnd,
-        sessionId: sessionId.value || null,
-        createdAt: Date.now(),
-        kind: 'city',
+      const now = Date.now()
+      inputs.forEach((input, index) => {
+        current.cities.push({
+          id: createId(),
+          label: input.label,
+          timezone: input.timezone,
+          person: input.person || '',
+          workStart: input.workStart,
+          workEnd: input.workEnd,
+          sessionId: sessionId.value || null,
+          createdAt: now + index,
+          kind: 'city',
+        })
       })
 
       if (sessionId.value && !current.presence.sessions.includes(sessionId.value)) {
@@ -458,7 +461,36 @@ export function useRoomDemo(getSlug: () => string) {
       return
     }
 
-    await sendAction({ type: 'city.add', input })
+    const now = Date.now()
+    const tempIds = new Set<string>()
+    inputs.forEach((input, index) => {
+      const id = `temp-${createId()}`
+      tempIds.add(id)
+      current.cities.push({
+        id,
+        label: input.label,
+        timezone: input.timezone,
+        person: input.person || '',
+        workStart: input.workStart,
+        workEnd: input.workEnd,
+        sessionId: sessionId.value || null,
+        createdAt: now + index,
+        kind: 'city',
+      })
+    })
+
+    try {
+      await sendAction({ type: 'city.addMany', inputs })
+    }
+    catch (error) {
+      if (snapshot.value) {
+        snapshot.value = {
+          ...snapshot.value,
+          cities: snapshot.value.cities.filter(city => !tempIds.has(city.id)),
+        }
+      }
+      throw error
+    }
   }
 
   async function removeCity(cityId: string) {
@@ -608,7 +640,7 @@ export function useRoomDemo(getSlug: () => string) {
     now,
     locked,
     refresh: load,
-    addCity,
+    addCities,
     removeCity,
     setCityPerson,
     setCityHours,
