@@ -5,7 +5,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": ".output/public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/_nuxt/*"]
   },
   "durable_objects": {
     "bindings": [
