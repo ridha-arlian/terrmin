@@ -391,13 +391,30 @@ export class RoomDurableObject extends DurableObject {
   }
 
   private replaceCities(cities: StoredRoomCity[]): void {
-    this.sql.exec('DELETE FROM cities')
+    const existingRows = this.sql.exec('SELECT id FROM cities').toArray() as Array<{ id: string }>
+    const nextIds = new Set(cities.map(city => city.id))
+    for (const row of existingRows) {
+      if (!nextIds.has(row.id)) {
+        this.sql.exec('DELETE FROM cities WHERE id = ?', row.id)
+      }
+    }
+
     for (const city of cities) {
       this.sql.exec(
         `INSERT INTO cities (
           id, label, timezone, person, work_start, work_end,
           session_id, kind, hidden, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          label = excluded.label,
+          timezone = excluded.timezone,
+          person = excluded.person,
+          work_start = excluded.work_start,
+          work_end = excluded.work_end,
+          session_id = excluded.session_id,
+          kind = excluded.kind,
+          hidden = excluded.hidden,
+          created_at = excluded.created_at`,
         city.id,
         city.label,
         city.timezone,

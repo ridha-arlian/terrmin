@@ -73,7 +73,7 @@ export const MAX_CITY_LABEL_LENGTH = 80
 export const MAX_PERSON_LENGTH = 48
 
 export const MAX_CREATE_BODY_BYTES = 16 * 1024
-export const MAX_MUTATE_BODY_BYTES = 8 * 1024
+export const MAX_MUTATE_BODY_BYTES = 16 * 1024
 export const MAX_WS_MESSAGE_BYTES = 4096
 export const MAX_WS_CONNECTIONS = 32
 export const MAX_WS_CONNECTIONS_PER_SESSION = 4
@@ -99,6 +99,7 @@ export interface RateLimitConfig {
 
 export type RoomAction =
   | { type: 'city.add', input: CityInput }
+  | { type: 'city.addMany', inputs: CityInput[] }
   | { type: 'city.remove', cityId: string }
   | { type: 'city.person', cityId: string, person: string }
   | { type: 'city.hours', cityId: string, workStart: number, workEnd: number }
@@ -259,6 +260,18 @@ export function normalizeRoomAction(raw: unknown): RoomAction | null {
       const input = normalizeCityInput(action.input)
       return input ? { type: 'city.add', input } : null
     }
+    case 'city.addMany': {
+      if (!Array.isArray(action.inputs) || action.inputs.length < 1 || action.inputs.length > MAX_CITIES) {
+        return null
+      }
+      const inputs: CityInput[] = []
+      for (const rawInput of action.inputs) {
+        const input = normalizeCityInput(rawInput)
+        if (!input) return null
+        inputs.push(input)
+      }
+      return { type: 'city.addMany', inputs }
+    }
     case 'city.remove': {
       const cityId = cleanText(action.cityId, 64)
       return cityId ? { type: 'city.remove', cityId } : null
@@ -399,6 +412,28 @@ export function reduceRoomAction(
         createdAt: now,
         kind: 'city',
         hidden: false,
+      })
+      return { ok: true, state: next }
+    }
+
+    case 'city.addMany': {
+      const visibleCount = next.cities.filter(city => !city.hidden).length
+      if (visibleCount + action.inputs.length > MAX_CITIES) {
+        return actionError(409, 'room_full', `Rooms hold at most ${MAX_CITIES} city clocks.`)
+      }
+      action.inputs.forEach((input, index) => {
+        next.cities.push({
+          id: createId('c'),
+          label: input.label,
+          timezone: input.timezone,
+          person: input.person || '',
+          workStart: input.workStart,
+          workEnd: input.workEnd,
+          sessionId,
+          createdAt: now + index,
+          kind: 'city',
+          hidden: false,
+        })
       })
       return { ok: true, state: next }
     }
